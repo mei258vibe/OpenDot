@@ -1,53 +1,36 @@
 # OpenDot
 
-<p align="center">
-  <img src="web/public/icons/logo-1024.png" alt="OpenDot application logo" width="96" />
-</p>
+[![OpenDot checks](https://github.com/mei258vibe/OpenDot/actions/workflows/offline-checks.yml/badge.svg?branch=main)](https://github.com/mei258vibe/OpenDot/actions/workflows/offline-checks.yml)
 
-<p align="center">
-  <strong>可以直接对话、持续接受委托的个人 AI 助手与团队</strong><br />
-  把工作交给你的 Dot，随时查看进展、处理授权，在自己的设备间继续。
-</p>
+把一份架构评审交给多个 AI 助手，离开电脑后也能在手机上看进度、核对报告内容、批准写入或暂停任务。OpenDot 支持自托管，Web、PWA 和 Electron 共享同一套会话与工作记录。
 
-<p align="center">
-  <a href="https://github.com/mei258vibe/OpenDot">GitHub</a> ·
-  <a href="DESIGN.md">设计规范</a> ·
-  <a href="docs/API.md">API</a> ·
-  <a href="docs/ACL-MATRIX.md">权限模型</a> ·
-  <a href="SECURITY.md">安全策略</a>
-</p>
+[本地运行](#快速开始) · [试试任务监测](#试试任务监测) · [API](docs/API.md) · [权限模型](docs/ACL-MATRIX.md) · [设计规范](DESIGN.md)
 
-## 产品定位
+| 在群里分派评审 | 确认要写入的内容 | 查看进度和剩余预算 |
+| :---: | :---: | :---: |
+| ![团队会话](docs/frontend-redesign/opendot/mobile-light-group-timeline.png) | ![审批指定内容](docs/frontend-redesign/opendot/mobile-dark-approval.png) | ![任务暂停与继续](docs/frontend-redesign/opendot/mobile-light-goal.png) |
 
-OpenDot 面向个人与团队，复用 Pi Agent Runtime、已有 Goal、群聊、工具授权和记忆边界。
-Dot 是用户可命名的个人助手；默认协调员通过稳定身份识别，不会被界面强制改名为 Chief。
-产品优先呈现对话、工作进展和需要处理的授权；Workspace、Runtime 与执行详情保留在高级入口。
+截图来自隔离测试环境，展示模拟任务。另可查看[桌面端群聊](docs/frontend-redesign/opendot/desktop-light-group-timeline.png)、[深色主题](docs/frontend-redesign/opendot/desktop-dark-opendot.png)和[界面测试记录](docs/frontend-redesign/opendot-design-system.md)。
 
-- 对话入口读取已有授权会话，打开页面或重新连接不会自动提交任务。
-- 群聊使用明确提及和受控委派，显示服务端任务、审批与结果。
-- 工作页集中查看目标、进展和待处理事项。
-- Web/PWA/Electron 共用业务前端；手机活动会话保留聊天与输入区，详情按需打开 Sheet。
-- 本地文件、命令和设备仍受原有 Workspace、Host Policy、Capability 与审批约束。
+## 从对话到交付
 
-底层执行与交付的验收边界见 [评估记录](docs/personal-agent/evaluation.md) 和
-[云端验收](docs/personal-agent/cloudflare-real-acceptance.md)。界面图片不证明真实云端部署或模型能力。
+- **分工。** 在群聊中明确提及需要参与的 Dot。任务使用对应工作区的权限和调用预算。[群聊协作设计](docs/personal-agent/group-discussion.md)
+- **审批。** 当任务需要创建文件时，可以先查看具体内容，再批准或拒绝本次操作。[审批存储](src/personal-agent/approval-store.ts) · [文件写入](src/personal-agent/artifact-effect.ts)
+- **跟进。** 从工作页查看任务的执行步骤和完成条件。重新打开页面会读取已有会话，避免重复提交。[目标管理](src/personal-agent/goal-store.ts) · [运行记录](docs/personal-agent/evaluation.md)
 
-## 界面与体验
+## 试试任务监测
 
-[DESIGN.md](DESIGN.md) 是 Web、PWA 和 Electron 的设计真相源：一个对话栏、一个聊天画布、
-底部输入区，以及按需展开的工作、审批与上下文。明暗主题共用品牌蓝、字体层级和组件 Token。
+任务一直显示“处理中”，怎样区分模型仍在输出、进程已经退出和长时间没有进度？下面的示例直接调用队列使用的判断函数。只需要 Node.js 22.19 或更高版本，不需要安装依赖、启动 Docker 或连接模型。
 
-<p align="center">
-  <img src="docs/frontend-redesign/opendot/desktop-dark-opendot.png" alt="OpenDot desktop conversation in dark mode" width="900" />
-</p>
+```bash
+git clone https://github.com/mei258vibe/OpenDot.git
+cd OpenDot
+npm run demo:watchdog
+```
 
-<p align="center">
-  <img src="docs/frontend-redesign/opendot/mobile-light-opendot.png" alt="OpenDot mobile conversation in light mode" width="260" />
-  <img src="docs/frontend-redesign/opendot/mobile-dark-approval.png" alt="OpenDot mobile approval sheet" width="260" />
-</p>
+示例使用模拟时钟。把超时设为 10 秒后，第 9 秒仍为 `healthy`，第 10 秒无输出时变为 `stalled`。如果第 8 秒刚收到一次输出，第 10 秒依然是 `healthy`。进程提前退出会单独报告 `exited`。
 
-图片来自隔离 HTTP/SQLite 测试环境；任务推理、触屏与键盘为模拟。完整桌面/手机、明暗主题、
-群聊、目标、审批与设置图片及回归证据见 [设计落地记录](docs/frontend-redesign/opendot-design-system.md)。
+[运行示例](scripts/demo-run-health.mjs) · [判定逻辑](src/run-health.ts) · [停止宽限期与回归测试](docs/personal-agent/run-health.md) · [本地免登录演示](DEMO.md)
 
 ## 品牌与兼容性
 
@@ -153,9 +136,9 @@ Web Client / Electron Desktop / Message Channels
 git clone https://github.com/mei258vibe/OpenDot.git
 cd OpenDot
 
-npm install
-npm --prefix web install
-npm --prefix container/agent-runner install
+npm ci
+npm --prefix web ci
+npm --prefix container/agent-runner ci
 
 # 首次安装或依赖更新后构建 Backend、Web 与 Agent Runner
 npm run build:all
@@ -224,6 +207,7 @@ npm run desktop:package
 
 | 命令                          | 说明                                                 |
 | ----------------------------- | ---------------------------------------------------- |
+| `npm run demo:watchdog`       | 在模拟时间下检查任务进度、异常退出和停止宽限期       |
 | `npm run dev:all`             | 启动 Backend 与 Vite Web Client                      |
 | `npm run build:all`           | 构建 Backend、Web Client 与 Agent Runner             |
 | `npm run typecheck`           | 检查 Backend TypeScript                              |
