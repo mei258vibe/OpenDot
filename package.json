@@ -10,6 +10,7 @@
     "dev": "tsx src/index.ts",
     "self-test": "npm run build:all && npm run self-test:agent-runner && npm test -- --run",
     "self-test:agent-runner": "tsx scripts/self-test-agent-runner.ts",
+    "demo:watchdog": "node --experimental-strip-types scripts/demo-run-health.mjs",
     "demo:durable-runtime": "vitest run tests/pi-durable-runtime.test.ts tests/pi-durable-input-ledger.test.ts tests/pi-durable-process-recovery.test.ts tests/pi-durable-ownership.test.ts tests/durable-model-smoke.test.ts",
     "device-node": "tsx scripts/device-node.ts",
     "demo:personal-goals": "tsx scripts/test-personal-goals-http-smoke.ts",
