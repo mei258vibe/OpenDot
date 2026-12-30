@@ -48,6 +48,25 @@ describe('running query health', () => {
     expect(health.message).toContain('长时间无响应');
   });
 
+  test.each([
+    [10_000, '10 秒'],
+    [59_999, '59 秒'],
+    [60_000, '1 分钟'],
+    [90_000, '1 分 30 秒'],
+    [300_000, '5 分钟'],
+  ] as const)('reports the elapsed silence at %i ms', (elapsed, label) => {
+    const health = assessRunningQueryHealth({
+      queryInFlight: true,
+      active: true,
+      lastActivityAt: 1_000,
+      now: 1_000 + elapsed,
+      progressTimeoutMs: 10_000,
+      processExited: false,
+    });
+    expect(health.message).toContain(label + '没有进度');
+    expect(health.idleMs).toBe(elapsed);
+  });
+
   test('idle or stopped runs are never reported', () => {
     const base = {
       active: true,

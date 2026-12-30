@@ -7,6 +7,8 @@
  * it with a visible reason instead of leaving the session "busy" forever.
  */
 
+import { formatProgressStall } from '../run-health.js';
+
 export const DEFAULT_DURABLE_PROGRESS_TIMEOUT_MS = 5 * 60 * 1000;
 const MIN_PROGRESS_TIMEOUT_MS = 10_000;
 const MAX_PROGRESS_TIMEOUT_MS = 60 * 60 * 1000;
@@ -45,9 +47,8 @@ export function detectDurableRunStall(
   if (!input.running || input.lastProgressAt === null) return null;
   const idleMs = Math.max(0, input.now - input.lastProgressAt);
   if (idleMs < input.timeoutMs) return null;
-  const minutes = Math.max(1, Math.round(idleMs / 60_000));
   return {
     idleMs,
-    message: `长时间无响应（约 ${minutes} 分钟没有进度）`,
+    message: formatProgressStall(idleMs),
   };
 }

@@ -34,6 +34,18 @@ export type RunningQueryHealth = {
   message: string | null;
 };
 
+/** Report elapsed full seconds without rounding a short timeout up to a minute. */
+export function formatProgressStall(idleMs: number): string {
+  const seconds = Math.floor(idleMs / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  let elapsed = seconds === 0 ? '不足 1 秒' : `${seconds} 秒`;
+  if (minutes > 0) {
+    elapsed = remainder ? `${minutes} 分 ${remainder} 秒` : `${minutes} 分钟`;
+  }
+  return `长时间无响应（${elapsed}没有进度）`;
+}
+
 export function assessRunningQueryHealth(
   input: RunningQueryHealthInput,
 ): RunningQueryHealth {
@@ -63,10 +75,9 @@ export function assessRunningQueryHealth(
       : Math.max(0, input.now - input.lastActivityAt);
   if (idleMs < input.progressTimeoutMs)
     return { status: 'healthy', idleMs, message: null };
-  const minutes = Math.max(1, Math.round(idleMs / 60_000));
   return {
     status: 'stalled',
     idleMs,
-    message: `长时间无响应（约 ${minutes} 分钟没有进度），本次处理已中断。`,
+    message: `${formatProgressStall(idleMs)}，本次处理已中断。`,
   };
 }

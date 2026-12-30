@@ -193,6 +193,18 @@ test('durable progress watchdog fails a run with no progress', () => {
   ).toBeNull();
 });
 
+test('short durable timeouts show seconds only when the deadline is reached', () => {
+  const input = {
+    running: true,
+    lastProgressAt: 2_000,
+    timeoutMs: durableProgressTimeoutMs('10000'),
+  };
+  expect(detectDurableRunStall({ ...input, now: 11_999 })).toBeNull();
+  const stall = detectDurableRunStall({ ...input, now: 12_000 });
+  expect(stall?.idleMs).toBe(10_000);
+  expect(stall?.message).toContain('10 秒没有进度');
+});
+
 test('durable progress keeps the last view and applies a live hint', () => {
   const previous = {
     executionState: 'active',
