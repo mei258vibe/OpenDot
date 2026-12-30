@@ -78,6 +78,10 @@ function approve(toolId: number, content: string) {
 }
 test('binds approval to the original exact intent, owner and decision receipt across restart', () => {
   const row = approvals.requestArtifactApproval(sessionId, 1, 'exact content');
+  expect(approvals.listProductApprovalWaits(sessionId)).toContainEqual({
+    startedAtMs: Date.parse(row.created_at),
+    endedAtMs: Date.parse(row.expires_at!),
+  });
   expect(() =>
     effects.executeApprovedArtifact(row.id, 'alice', () => undefined),
   ).toThrow();

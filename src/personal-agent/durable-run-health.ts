@@ -7,6 +7,7 @@
  * it with a visible reason instead of leaving the session "busy" forever.
  */
 
+import { humanWaitMs, type HumanWait } from './durable-execution-budget.js';
 import { formatProgressStall } from '../run-health.js';
 
 export const DEFAULT_DURABLE_PROGRESS_TIMEOUT_MS = 5 * 60 * 1000;
@@ -34,6 +35,8 @@ export type DurableStallInput = {
   lastProgressAt: number | null;
   now: number;
   timeoutMs: number;
+  /** Read only when wall-clock silence exceeds the threshold. */
+  readWaits?: () => readonly HumanWait[];
 };
 
 export type DurableStall = {
@@ -45,7 +48,18 @@ export function detectDurableRunStall(
   input: DurableStallInput,
 ): DurableStall | null {
   if (!input.running || input.lastProgressAt === null) return null;
-  const idleMs = Math.max(0, input.now - input.lastProgressAt);
+  const elapsed = input.now - input.lastProgressAt;
+  if (elapsed < input.timeoutMs) return null;
+  const waits = input.readWaits?.() ?? [];
+  if (
+    waits.some(
+      (w) =>
+        w.startedAtMs <= input.now &&
+        (w.endedAtMs === null || w.endedAtMs > input.now),
+    )
+  )
+    return null;
+  const idleMs = elapsed - humanWaitMs(waits, input.lastProgressAt, input.now);
   if (idleMs < input.timeoutMs) return null;
   return {
     idleMs,

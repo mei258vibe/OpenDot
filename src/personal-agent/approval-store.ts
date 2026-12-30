@@ -141,31 +141,31 @@ export function listProductApprovalWaits(
   return (
     db()
       .prepare(
-        `SELECT created_at, decided_at, state FROM product_approvals WHERE session_id=?`,
+        `SELECT created_at, decided_at, expires_at, state, resolution FROM product_approvals WHERE session_id=?`,
       )
       .all(sessionId) as {
       created_at: string;
       decided_at: string | null;
+      expires_at: string | null;
+      resolution: string | null;
       state: string;
     }[]
   ).flatMap((row) => {
     const startedAtMs = Date.parse(row.created_at);
     if (!Number.isFinite(startedAtMs)) return [];
-    const endedAtMs =
-      row.state === 'pending'
-        ? null
-        : row.decided_at
-          ? Date.parse(row.decided_at)
-          : startedAtMs;
-    return [
-      {
-        startedAtMs,
-        endedAtMs:
-          endedAtMs != null && Number.isFinite(endedAtMs)
-            ? endedAtMs
-            : startedAtMs,
-      },
-    ];
+    // A pending decision has no end yet. Never let a stale pending row
+    // pause execution past its deadline, even before expiry is materialized.
+    const expires = row.expires_at ? Date.parse(row.expires_at) : NaN;
+    const deadline = Number.isFinite(expires)
+      ? expires
+      : startedAtMs + 86_400_000;
+    const decision = row.decided_at ? Date.parse(row.decided_at) : NaN;
+    let endedAtMs: number | null = startedAtMs;
+    if (row.state === 'pending') endedAtMs = deadline;
+    else if (Number.isFinite(decision))
+      endedAtMs = Math.min(decision, deadline);
+    else if (row.resolution === 'expired') endedAtMs = deadline;
+    return [{ startedAtMs, endedAtMs }];
   });
 }
 

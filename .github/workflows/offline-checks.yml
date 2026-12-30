@@ -7,6 +7,13 @@ on:
     paths:
       - 'src/run-health.ts'
       - 'src/personal-agent/durable-run-health.ts'
+      - 'src/personal-agent/durable-execution-budget.ts'
+      - 'src/personal-agent/*approval-store.ts'
+      - 'src/personal-agent/product-runtime.ts'
+      - 'tests/*approval.test.ts'
+      - 'tests/run-health.test.ts'
+      - 'tests/durable-work-ux.test.ts'
+      - 'package-lock.json'
       - 'scripts/demo-run-health.mjs'
       - 'scripts/check-docs.mjs'
       - 'docs/**/*.md'
@@ -31,3 +38,6 @@ jobs:
           package-manager-cache: false
       - run: npm run demo:watchdog
       - run: npm run docs:check
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm rebuild better-sqlite3
+      - run: npm test -- --run tests/durable-work-ux.test.ts tests/run-health.test.ts tests/product-approval.test.ts tests/mcp-approval.test.ts

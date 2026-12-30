@@ -259,20 +259,24 @@ export function listMcpApprovalWaits(
   return (
     db()
       .prepare(
-        `SELECT created_at, decided_at, settled_at, state FROM product_mcp_calls WHERE session_id=?`,
+        `SELECT created_at, decided_at, settled_at, expires_at, state FROM product_mcp_calls WHERE session_id=?`,
       )
       .all(sessionId) as {
       created_at: number;
       decided_at: number | null;
       settled_at: number | null;
+      expires_at: number;
       state: string;
     }[]
   ).map((row) => ({
     startedAtMs: row.created_at,
     endedAtMs:
       row.state === 'pending'
-        ? null
-        : (row.decided_at ?? row.settled_at ?? row.created_at),
+        ? row.expires_at
+        : Math.min(
+            row.expires_at,
+            row.decided_at ?? row.settled_at ?? row.created_at,
+          ),
   }));
 }
 

@@ -456,3 +456,41 @@ test('a settled snapshot is idle, not active, after a successful run', () => {
     }),
   ).toBe('completed');
 });
+
+test('a pending approval is not a stalled model', () => {
+  const waiting = {
+    running: true,
+    lastProgressAt: 0,
+    now: 600_000,
+    timeoutMs: 10_000,
+    readWaits: () => [{ startedAtMs: 2_000, endedAtMs: null }],
+  };
+  expect(detectDurableRunStall(waiting)).toBeNull();
+});
+
+test('overlapping approvals pause the silence clock once and only inside the observation window', () => {
+  const run = {
+    running: true,
+    lastProgressAt: 2_000,
+    timeoutMs: 10_000,
+    readWaits: () => [
+      { startedAtMs: 0, endedAtMs: 6_000 },
+      { startedAtMs: 5_000, endedAtMs: 9_000 },
+    ],
+  };
+  expect(detectDurableRunStall({ ...run, now: 18_999 })).toBeNull();
+  expect(detectDurableRunStall({ ...run, now: 19_000 })?.idleMs).toBe(10_000);
+});
+
+test('no approval scan while output is fresh', () => {
+  const run = {
+    running: true,
+    lastProgressAt: 2_000,
+    now: 3_000,
+    timeoutMs: 10_000,
+    readWaits: () => {
+      throw Error('unexpected database read');
+    },
+  };
+  expect(detectDurableRunStall(run)).toBeNull();
+});

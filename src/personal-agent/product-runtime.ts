@@ -917,6 +917,7 @@ export class ProductRuntimeService {
       lastProgressAt: this.progressAt.get(sessionId) ?? null,
       now: Date.now(),
       timeoutMs: durableProgressTimeoutMs(),
+      readWaits: () => this.humanWaits(sessionId),
     });
     if (!stall) return;
     this.stalledSessions.add(sessionId);
