@@ -1,0 +1,33 @@
+name: OpenDot checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/run-health.ts'
+      - 'src/personal-agent/durable-run-health.ts'
+      - 'scripts/demo-run-health.mjs'
+      - 'scripts/check-docs.mjs'
+      - 'docs/**/*.md'
+      - 'README.md'
+      - 'package.json'
+      - '.github/workflows/offline-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm run demo:watchdog
+      - run: npm run docs:check
